@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Customer Portal{% endblock %}
+{% block page_id %}customer{% endblock %}
+{% block nav_links %}
+<li class="nav-item">
+  <a class="nav-link active" href="/customer">
+    <svg class="hisn-icon hisn-icon-sm" aria-hidden="true"><use href="#icon-customer"/></svg>
+    <span>Customer Portal</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="hisn-page-header">
+  <div class="hisn-page-title-wrap">
+    <span class="hisn-page-icon" aria-hidden="true">
+      <svg class="hisn-icon hisn-icon-lg"><use href="#icon-customer"/></svg>
+    </span>
+    <div>
+      <h1>Customer Dashboard</h1>
+      <p class="small text-muted mb-0">View accounts, manage browser-stored RSA-2048 signing keys, and approve PKR transfers client-side.</p>
+    </div>
+  </div>
+  <span class="hisn-role-tag">
+    <svg class="hisn-icon hisn-icon-sm" aria-hidden="true"><use href="#icon-verify"/></svg>
+    <span>CUSTOMER</span>
+  </span>
+</div>
+
+<div id="customer-alert" class="alert d-none py-2 px-3 small" role="alert"></div>
+
+<div class="hisn-panel">
+  <div class="hisn-panel-header">
+    <span class="hisn-panel-title">
+      <svg class="hisn-icon" aria-hidden="true"><use href="#icon-accounts"/></svg>
+      <span>Your Accounts (PKR)</span>
+    </span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover table-sm">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Account Number</th>
+          <th>Currency</th>
+          <th class="text-end">Balance</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="customer-accounts-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="hisn-panel">
+  <div class="hisn-panel-header">
+    <span class="hisn-panel-title">
+      <svg class="hisn-icon" aria-hidden="true"><use href="#icon-transfer"/></svg>
+      <span>Create Draft Transfer</span>
+    </span>
+  </div>
+  <div class="hisn-panel-body">
+    <form id="create-tx-form" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label for="sender-account-id" class="form-label small fw-semibold mb-1">Source Account</label>
+        <select id="sender-account-id" class="form-select form-select-sm" required></select>
+      </div>
+      <div class="col-md-3">
+        <label for="recipient-account-id" class="form-label small fw-semibold mb-1">Recipient Account ID</label>
+        <input id="recipient-account-id" type="number" min="1" class="form-control form-control-sm" placeholder="e.g. 2" required>
+      </div>
+      <div class="col-md-2">
+        <label for="tx-amount" class="form-label small fw-semibold mb-1">Amount (PKR)</label>
+        <input id="tx-amount" type="text" class="form-control form-control-sm hisn-mono" placeholder="250.00" required>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-primary btn-sm w-100 text-nowrap">
+          <svg class="hisn-icon hisn-icon-sm" aria-hidden="true"><use href="#icon-transfer"/></svg>
+          <span>Create Draft</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="hisn-panel">
+  <div class="hisn-panel-header">
+    <span class="hisn-panel-title">
+      <svg class="hisn-icon" aria-hidden="true"><use href="#icon-key"/></svg>
+      <span>Client-Side Signing Key</span>
+    </span>
+    <button id="generate-key-btn" type="button" class="btn btn-sm btn-outline-primary text-nowrap">
+      <svg class="hisn-icon hisn-icon-sm" aria-hidden="true"><use href="#icon-key"/></svg>
+      <span>Generate &amp; Register</span>
+    </button>
+  </div>
+  <div class="hisn-panel-body border-bottom">
+    <div class="hisn-key-status-bar">
+      <svg class="hisn-icon hisn-icon-sm" aria-hidden="true"><use href="#icon-alert"/></svg>
+      <span id="local-key-status">Checking IndexedDB key store...</span>
+    </div>
+    <p class="small text-muted mb-0">
+      Private keys are generated with <code>extractable: false</code> inside browser
+      <code>IndexedDB</code> and are never uploaded to the server.
+    </p>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered table-hover table-sm">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>SHA-256 Fingerprint</th>
+          <th>Bits</th>
+          <th>Status</th>
+          <th>Created (UTC)</th>
+        </tr>
+      </thead>
+      <tbody id="customer-keys-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="hisn-panel">
+  <div class="hisn-panel-header">
+    <span class="hisn-panel-title">
+      <svg class="hisn-icon" aria-hidden="true"><use href="#icon-history"/></svg>
+      <span>Your Transactions</span>
+    </span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover table-sm align-middle">
+      <thead>
+        <tr>
+          <th>Tx ID</th>
+          <th>From</th>
+          <th>To</th>
+          <th class="text-end">Amount</th>
+          <th>State</th>
+          <th>Expires (UTC)</th>
+          <th>Action / Note</th>
+        </tr>
+      </thead>
+      <tbody id="customer-tx-body"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

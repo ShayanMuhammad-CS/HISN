@@ -1,0 +1,106 @@
+"""FastAPI application factory for HISN — Simulated Banking Security Gateway."""
+
+from collections.abc import Callable
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import FastAPI, Request, status
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.api import (
+    accounts_router,
+    audit_router,
+    auth_router,
+    keys_router,
+    transactions_router,
+)
+from app.api.pages import router as pages_router
+from app.core.clock import utc_now
+from app.core.config import Settings, get_settings
+from app.core.exceptions import AuthenticationError, AuthorizationError, SecurityError
+from app.services.audit_service import AuditService
+from app.services.key_service import KeyService
+from app.services.ticket_service import TicketService
+from app.services.transaction_service import TransactionService
+
+
+def create_app(
+    *,
+    settings: Settings | None = None,
+    session_factory: sessionmaker[Session] | None = None,
+    clock: Callable[[], datetime] = utc_now,
+) -> FastAPI:
+    """Create and configure a FastAPI app without connecting to MySQL on import."""
+    resolved_settings = settings if settings is not None else get_settings()
+    audit_service = AuditService(clock=clock)
+    ticket_service = TicketService(resolved_settings, clock=clock)
+    key_service = KeyService(audit_service=audit_service, clock=clock)
+    transaction_service = TransactionService(
+        resolved_settings,
+        audit_service=audit_service,
+        clock=clock,
+    )
+
+    application = FastAPI(
+        title="HISN — Simulated Banking Security Gateway",
+        version="0.1.0",
+        debug=resolved_settings.debug,
+    )
+
+    application.state.settings = resolved_settings
+    application.state.session_factory = session_factory
+    application.state.audit_service = audit_service
+    application.state.ticket_service = ticket_service
+    application.state.key_service = key_service
+    application.state.transaction_service = transaction_service
+
+    @application.exception_handler(AuthenticationError)
+    async def _auth_error_handler(_req: Request, exc: AuthenticationError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            content={"detail": str(exc)},
+        )
+
+    @application.exception_handler(AuthorizationError)
+    async def _authz_error_handler(_req: Request, exc: AuthorizationError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content={"detail": str(exc)},
+        )
+
+    @application.exception_handler(SecurityError)
+    async def _security_error_handler(_req: Request, exc: SecurityError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={"detail": str(exc)},
+        )
+
+    @application.exception_handler(ValueError)
+    async def _value_error_handler(_req: Request, exc: ValueError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"detail": str(exc)},
+        )
+
+    @application.get("/health", tags=["system"])
+    def health() -> dict[str, str]:
+        return {"status": "ok", "app": resolved_settings.app_name}
+
+    application.mount(
+        "/static",
+        StaticFiles(directory=str(Path(__file__).resolve().parent / "static")),
+        name="static",
+    )
+    application.include_router(pages_router)
+    application.include_router(auth_router)
+    application.include_router(accounts_router)
+    application.include_router(keys_router)
+    application.include_router(transactions_router)
+    application.include_router(audit_router)
+
+    return application
+
+
+app = create_app()

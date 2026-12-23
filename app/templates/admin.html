@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Security Admin Console{% endblock %}
+{% block page_id %}admin{% endblock %}
+{% block nav_links %}
+<li class="nav-item">
+  <a class="nav-link active" href="/admin">
+    <svg class="hisn-icon hisn-icon-sm" aria-hidden="true"><use href="#icon-admin"/></svg>
+    <span>Security Admin Console</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="hisn-page-header">
+  <div class="hisn-page-title-wrap">
+    <span class="hisn-page-icon" aria-hidden="true">
+      <svg class="hisn-icon hisn-icon-lg"><use href="#icon-admin"/></svg>
+    </span>
+    <div>
+      <h1>Security Administrator Dashboard</h1>
+      <p class="small text-muted mb-0">Manage customer public-key lifecycle and verify the tamper-evident SHA-256 audit log chain.</p>
+    </div>
+  </div>
+  <span class="hisn-role-tag">
+    <svg class="hisn-icon hisn-icon-sm" aria-hidden="true"><use href="#icon-admin"/></svg>
+    <span>SECURITY_ADMIN</span>
+  </span>
+</div>
+
+<div id="admin-alert" class="alert d-none py-2 px-3 small" role="alert"></div>
+
+<div class="hisn-panel">
+  <div class="hisn-panel-header">
+    <span class="hisn-panel-title">
+      <svg class="hisn-icon" aria-hidden="true"><use href="#icon-verify"/></svg>
+      <span>Audit Log Integrity Verification</span>
+    </span>
+    <button id="verify-audit-btn" type="button" class="btn btn-sm btn-primary">
+      <svg class="hisn-icon hisn-icon-sm" aria-hidden="true"><use href="#icon-verify"/></svg>
+      <span>Verify Hash Chain</span>
+    </button>
+  </div>
+  <div class="hisn-panel-body">
+    <div id="audit-verify-result" class="alert d-none py-2 px-3 small mb-2" role="alert"></div>
+    <p class="small text-muted mb-0">
+      Checks strict sequence continuity (<code>1..N</code>), <code>prev_hash</code> links from genesis,
+      recomputed SHA-256 digests, and alignment with <code>audit_chain_head</code>.
+    </p>
+  </div>
+</div>
+
+<div class="hisn-panel">
+  <div class="hisn-panel-header">
+    <span class="hisn-panel-title">
+      <svg class="hisn-icon" aria-hidden="true"><use href="#icon-key"/></svg>
+      <span>Registered Customer Public Keys</span>
+    </span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover table-sm align-middle">
+      <thead>
+        <tr>
+          <th>Key ID</th>
+          <th>User</th>
+          <th>SHA-256 Fingerprint</th>
+          <th>Bits</th>
+          <th>Status</th>
+          <th>Revocation Reason</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="admin-keys-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="hisn-panel">
+  <div class="hisn-panel-header">
+    <span class="hisn-panel-title">
+      <svg class="hisn-icon" aria-hidden="true"><use href="#icon-audit"/></svg>
+      <span>Audit Log Entries</span>
+    </span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover table-sm">
+      <thead>
+        <tr>
+          <th class="text-end">Seq</th>
+          <th>Event Type</th>
+          <th>Actor</th>
+          <th>Target</th>
+          <th>Outcome</th>
+          <th>Entry Hash</th>
+          <th>Occurred (UTC)</th>
+        </tr>
+      </thead>
+      <tbody id="admin-audit-body"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

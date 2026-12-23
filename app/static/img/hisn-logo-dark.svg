@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 40" width="124" height="40" role="img" aria-label="HISN">
+  <title>HISN</title>
+  <!-- Shield + Banking Pillars Emblem -->
+  <g transform="translate(2, 2)">
+    <path d="M18 1.5 L32 6.5 V18.5 C32 26.8 25.8 32.8 18 35.5 C10.2 32.8 4 26.8 4 18.5 V6.5 Z" fill="#12263a" stroke="#0e7490" stroke-width="1.4"/>
+    <path d="M18 5.2 L28.5 9 V18.2 C28.5 24.5 23.8 29.2 18 31.4 C12.2 29.2 7.5 24.5 7.5 18.2 V9 Z" fill="#163047"/>
+    <!-- Bank pediment & columns -->
+    <path d="M11.5 14 L18 10 L24.5 14 Z" fill="#ffffff"/>
+    <rect x="11.5" y="15.2" width="13" height="1.5" rx="0.4" fill="#2dd4bf"/>
+    <rect x="12.5" y="17.8" width="2.2" height="7" rx="0.4" fill="#ffffff"/>
+    <rect x="16.9" y="17.8" width="2.2" height="7" rx="0.4" fill="#ffffff"/>
+    <rect x="21.3" y="17.8" width="2.2" height="7" rx="0.4" fill="#ffffff"/>
+    <rect x="11.5" y="25.6" width="13" height="1.6" rx="0.4" fill="#2dd4bf"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="46" y="27" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="2.8" fill="#12263a">HISN</text>
+  <rect x="46" y="31.5" width="70" height="2" rx="1" fill="#0e7490"/>
+</svg>

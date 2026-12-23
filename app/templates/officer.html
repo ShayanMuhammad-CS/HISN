@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Bank Officer Console{% endblock %}
+{% block page_id %}officer{% endblock %}
+{% block nav_links %}
+<li class="nav-item">
+  <a class="nav-link active" href="/officer">
+    <svg class="hisn-icon hisn-icon-sm" aria-hidden="true"><use href="#icon-officer"/></svg>
+    <span>Bank Officer Console</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="hisn-page-header">
+  <div class="hisn-page-title-wrap">
+    <span class="hisn-page-icon" aria-hidden="true">
+      <svg class="hisn-icon hisn-icon-lg"><use href="#icon-officer"/></svg>
+    </span>
+    <div>
+      <h1>Bank Officer Dashboard</h1>
+      <p class="small text-muted mb-0">Review approved transactions, trigger authoritative server-side verification and execution, or reject suspicious transfers.</p>
+    </div>
+  </div>
+  <span class="hisn-role-tag">
+    <svg class="hisn-icon hisn-icon-sm" aria-hidden="true"><use href="#icon-officer"/></svg>
+    <span>BANK_OFFICER</span>
+  </span>
+</div>
+
+<div id="officer-alert" class="alert d-none py-2 px-3 small" role="alert"></div>
+
+<div class="hisn-panel">
+  <div class="hisn-panel-header">
+    <span class="hisn-panel-title">
+      <svg class="hisn-icon" aria-hidden="true"><use href="#icon-transfer"/></svg>
+      <span>Transactions Queue</span>
+    </span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover table-sm align-middle">
+      <thead>
+        <tr>
+          <th>Tx ID</th>
+          <th>Customer</th>
+          <th>Accounts</th>
+          <th class="text-end">Amount</th>
+          <th>State</th>
+          <th>Expires (UTC)</th>
+          <th>Action / Note</th>
+        </tr>
+      </thead>
+      <tbody id="officer-tx-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="hisn-panel">
+  <div class="hisn-panel-header">
+    <span class="hisn-panel-title">
+      <svg class="hisn-icon" aria-hidden="true"><use href="#icon-accounts"/></svg>
+      <span>Accounts Overview (PKR)</span>
+    </span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover table-sm">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Account Number</th>
+          <th>Owner</th>
+          <th class="text-end">Balance</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="officer-accounts-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="hisn-panel">
+  <div class="hisn-panel-header">
+    <span class="hisn-panel-title">
+      <svg class="hisn-icon" aria-hidden="true"><use href="#icon-audit"/></svg>
+      <span>Recent Audit Events (Read-Only)</span>
+    </span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover table-sm">
+      <thead>
+        <tr>
+          <th class="text-end">Seq</th>
+          <th>Event Type</th>
+          <th>Actor</th>
+          <th>Target</th>
+          <th>Outcome</th>
+          <th>Entry Hash</th>
+          <th>Occurred (UTC)</th>
+        </tr>
+      </thead>
+      <tbody id="officer-audit-body"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

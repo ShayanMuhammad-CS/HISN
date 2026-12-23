@@ -1,0 +1,433 @@
+/* HISN — Conventional academic banking Bootstrap 5 theme */
+/* Palette: Navy (#12263a) + Restrained Teal (#0e7490) on clean white surfaces. */
+/* Flat surfaces, crisp borders, readable typography, zero gradients/animations. */
+
+:root {
+  --hisn-navy: #12263a;
+  --hisn-navy-dark: #0c1b29;
+  --hisn-teal: #0e7490;
+  --hisn-teal-dark: #0b5e75;
+  --hisn-teal-soft: #e6f4f7;
+  --hisn-bg: #f4f6f8;
+  --hisn-surface: #ffffff;
+  --hisn-header-bg: #edf1f5;
+  --hisn-border: #cfd7e0;
+  --hisn-text: #1c2430;
+  --hisn-muted: #566270;
+}
+
+body {
+  background-color: var(--hisn-bg);
+  color: var(--hisn-text);
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+  font-size: 0.92rem;
+  line-height: 1.48;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main.container {
+  flex: 1 0 auto;
+}
+
+/* ---- Navbar ---- */
+.hisn-navbar {
+  background-color: var(--hisn-navy);
+  border-bottom: 3px solid var(--hisn-teal);
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+
+.hisn-navbar .navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0;
+  margin-right: 1.25rem;
+  color: #ffffff;
+}
+
+.hisn-brand-logo {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+
+.hisn-brand-divider {
+  width: 1px;
+  height: 20px;
+  background-color: rgba(255, 255, 255, 0.25);
+}
+
+.hisn-brand-subtitle {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #cbd7e3;
+  letter-spacing: 0.02em;
+}
+
+.hisn-navbar .nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #dce6f0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  padding: 0.35rem 0.7rem;
+  border-radius: 3px;
+}
+
+.hisn-navbar .nav-link:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.hisn-navbar .nav-link.active {
+  color: #ffffff;
+  background-color: rgba(14, 116, 144, 0.35);
+  border: 1px solid rgba(125, 211, 232, 0.35);
+}
+
+.hisn-user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.65rem;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
+  color: #e8eff6;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+/* ---- Icons ---- */
+.hisn-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  vertical-align: -0.18em;
+}
+
+.hisn-icon-sm {
+  width: 13px;
+  height: 13px;
+  vertical-align: -0.14em;
+}
+
+.hisn-icon-lg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---- Page Header ---- */
+.hisn-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-bottom: 0.85rem;
+  margin-bottom: 1.1rem;
+  border-bottom: 1px solid var(--hisn-border);
+}
+
+.hisn-page-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.hisn-page-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 4px;
+  background-color: var(--hisn-teal-soft);
+  border: 1px solid #b5dce6;
+  color: var(--hisn-teal-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hisn-page-header h1 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--hisn-navy);
+  margin-bottom: 0.15rem;
+}
+
+.hisn-role-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--hisn-navy);
+  background-color: var(--hisn-surface);
+  border: 1px solid var(--hisn-border);
+  padding: 0.25rem 0.6rem;
+  border-radius: 3px;
+  letter-spacing: 0.03em;
+}
+
+/* ---- Panels ---- */
+.hisn-panel {
+  background-color: var(--hisn-surface);
+  border: 1px solid var(--hisn-border);
+  border-radius: 4px;
+  margin-bottom: 1rem;
+}
+
+.hisn-panel-header {
+  background-color: var(--hisn-header-bg);
+  border-bottom: 1px solid var(--hisn-border);
+  padding: 0.6rem 0.95rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--hisn-navy);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.hisn-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.hisn-panel-title .hisn-icon {
+  color: var(--hisn-teal-dark);
+}
+
+.hisn-panel-body {
+  padding: 1rem;
+}
+
+/* ---- Login ---- */
+.hisn-login-box {
+  max-width: 440px;
+  margin: 2.75rem auto;
+}
+
+.hisn-login-card {
+  background-color: var(--hisn-surface);
+  border: 1px solid var(--hisn-border);
+  border-top: 4px solid var(--hisn-navy);
+  border-radius: 4px;
+}
+
+.hisn-login-brand {
+  padding: 1.4rem 1.5rem 1.05rem;
+  border-bottom: 1px solid var(--hisn-border);
+  background-color: #fafbfc;
+}
+
+.hisn-login-logo {
+  height: 36px;
+  width: auto;
+  display: block;
+  margin-bottom: 0.55rem;
+}
+
+.hisn-login-note {
+  background-color: #f4f7fa;
+  border: 1px solid #d5dfe8;
+  border-left: 3px solid var(--hisn-teal);
+  border-radius: 3px;
+  padding: 0.65rem 0.8rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.hisn-login-note .hisn-icon {
+  color: var(--hisn-teal-dark);
+  margin-top: 0.15rem;
+}
+
+/* ---- Tables ---- */
+.table {
+  font-size: 0.855rem;
+  margin-bottom: 0;
+  border-color: #dce3ea;
+}
+
+.table thead th {
+  background-color: #f2f5f8;
+  color: #203142;
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--hisn-border);
+}
+
+.table tbody td {
+  padding: 0.5rem 0.65rem;
+  vertical-align: middle;
+}
+
+.table-hover tbody tr:hover {
+  background-color: #f4f8fb;
+}
+
+.hisn-mono {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.81rem;
+}
+
+.hisn-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ---- Status Badges ---- */
+.hisn-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.16rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.hisn-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+.hisn-status-draft {
+  background-color: #eef1f4;
+  border-color: #c5ccd3;
+  color: #3d444d;
+}
+
+.hisn-status-approved {
+  background-color: #e6f4f7;
+  border-color: #96cedc;
+  color: #0b5e75;
+}
+
+.hisn-status-executed,
+.hisn-status-active,
+.hisn-status-success {
+  background-color: #e8f5ec;
+  border-color: #9ed0aa;
+  color: #165b28;
+}
+
+.hisn-status-rejected,
+.hisn-status-revoked,
+.hisn-status-denied,
+.hisn-status-failed {
+  background-color: #fbeaea;
+  border-color: #e2a7a7;
+  color: #8a1c1c;
+}
+
+.hisn-status-expired,
+.hisn-status-replaced,
+.hisn-status-frozen {
+  background-color: #fcf3e3;
+  border-color: #e4c68e;
+  color: #7a5200;
+}
+
+/* ---- Buttons & Form Controls ---- */
+.btn {
+  border-radius: 3px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.btn-primary {
+  background-color: var(--hisn-navy);
+  border-color: var(--hisn-navy);
+  color: #ffffff;
+}
+
+.btn-primary:hover,
+.btn-primary:focus-visible {
+  background-color: var(--hisn-teal-dark);
+  border-color: var(--hisn-teal-dark);
+  color: #ffffff;
+}
+
+.btn-outline-primary {
+  color: var(--hisn-teal-dark);
+  border-color: var(--hisn-teal);
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus-visible {
+  background-color: var(--hisn-teal);
+  border-color: var(--hisn-teal);
+  color: #ffffff;
+}
+
+.form-control,
+.form-select {
+  border-radius: 3px;
+  border-color: #c5cfd9;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--hisn-teal);
+  box-shadow: 0 0 0 0.2rem rgba(14, 116, 144, 0.16);
+}
+
+.hisn-key-status-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.83rem;
+  color: var(--hisn-navy);
+  background-color: #f4f7fa;
+  border: 1px solid #d7e0e9;
+  border-radius: 3px;
+  padding: 0.45rem 0.65rem;
+  margin-bottom: 0.65rem;
+}
+
+.hisn-key-status-bar .hisn-icon {
+  color: var(--hisn-teal-dark);
+}
+
+/* ---- Footer ---- */
+.hisn-footer {
+  border-top: 1px solid var(--hisn-border);
+  color: var(--hisn-muted);
+  font-size: 0.78rem;
+  padding: 0.85rem 0;
+  margin-top: 2rem;
+}
+
+@media (max-width: 576px) {
+  .hisn-login-box {
+    margin: 1.5rem auto;
+  }
+
+  .hisn-user-chip {
+    display: none;
+  }
+}
