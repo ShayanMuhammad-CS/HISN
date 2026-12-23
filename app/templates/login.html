@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+{% block page_id %}login{% endblock %}
+{% block nav_user %}{% endblock %}
+
+{% block content %}
+<div class="hisn-login-box">
+  <div class="hisn-panel">
+    <div class="hisn-panel-header">Sign In to HISN</div>
+    <div class="hisn-panel-body">
+      <div id="login-alert" class="alert alert-danger d-none py-2 px-3 small" role="alert"></div>
+      <form id="login-form" novalidate>
+        <div class="mb-3">
+          <label for="username" class="form-label small fw-semibold mb-1">Username</label>
+          <input id="username" name="username" type="text" class="form-control form-control-sm" required autocomplete="username">
+        </div>
+        <div class="mb-3">
+          <label for="password" class="form-label small fw-semibold mb-1">Password</label>
+          <input id="password" name="password" type="password" class="form-control form-control-sm" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm w-100">Sign In</button>
+      </form>
+      <hr class="my-3">
+      <p class="small text-muted mb-0">
+        Sign-in uses Argon2id verification at the AS endpoint (<code>/auth/login</code>),
+        followed by a short-lived AES-256-GCM service ticket from the TGS endpoint
+        (<code>/auth/ticket</code>).
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

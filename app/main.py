@@ -2,9 +2,11 @@
 
 from collections.abc import Callable
 from datetime import datetime
+from pathlib import Path
 
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api import (
@@ -14,6 +16,7 @@ from app.api import (
     keys_router,
     transactions_router,
 )
+from app.api.pages import router as pages_router
 from app.core.clock import utc_now
 from app.core.config import Settings, get_settings
 from app.core.exceptions import AuthenticationError, AuthorizationError, SecurityError
@@ -85,6 +88,12 @@ def create_app(
     def health() -> dict[str, str]:
         return {"status": "ok", "app": resolved_settings.app_name}
 
+    application.mount(
+        "/static",
+        StaticFiles(directory=str(Path(__file__).resolve().parent / "static")),
+        name="static",
+    )
+    application.include_router(pages_router)
     application.include_router(auth_router)
     application.include_router(accounts_router)
     application.include_router(keys_router)
