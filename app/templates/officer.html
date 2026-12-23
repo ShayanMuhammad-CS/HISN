@@ -2,21 +2,42 @@
 {% block title %}Bank Officer Console{% endblock %}
 {% block page_id %}officer{% endblock %}
 {% block nav_links %}
-<li class="nav-item"><a class="nav-link active" href="/officer">Bank Officer Console</a></li>
+<li class="nav-item">
+  <a class="nav-link active" href="/officer">
+    <svg class="hisn-icon hisn-icon-sm" aria-hidden="true"><use href="#icon-officer"/></svg>
+    <span>Bank Officer Console</span>
+  </a>
+</li>
 {% endblock %}
 
 {% block content %}
-<div class="mb-3">
-  <h1 class="h5 mb-1">Bank Officer Dashboard</h1>
-  <p class="small text-muted mb-0">Review approved transactions, trigger authoritative server-side verification and execution, or reject suspicious transfers.</p>
+<div class="hisn-page-header">
+  <div class="hisn-page-title-wrap">
+    <span class="hisn-page-icon" aria-hidden="true">
+      <svg class="hisn-icon hisn-icon-lg"><use href="#icon-officer"/></svg>
+    </span>
+    <div>
+      <h1>Bank Officer Dashboard</h1>
+      <p class="small text-muted mb-0">Review approved transactions, trigger authoritative server-side verification and execution, or reject suspicious transfers.</p>
+    </div>
+  </div>
+  <span class="hisn-role-tag">
+    <svg class="hisn-icon hisn-icon-sm" aria-hidden="true"><use href="#icon-officer"/></svg>
+    <span>BANK_OFFICER</span>
+  </span>
 </div>
 
 <div id="officer-alert" class="alert d-none py-2 px-3 small" role="alert"></div>
 
 <div class="hisn-panel">
-  <div class="hisn-panel-header">Transactions Queue</div>
+  <div class="hisn-panel-header">
+    <span class="hisn-panel-title">
+      <svg class="hisn-icon" aria-hidden="true"><use href="#icon-transfer"/></svg>
+      <span>Transactions Queue</span>
+    </span>
+  </div>
   <div class="table-responsive">
-    <table class="table table-bordered table-striped table-sm align-middle">
+    <table class="table table-bordered table-striped table-hover table-sm align-middle">
       <thead>
         <tr>
           <th>Tx ID</th>
@@ -34,9 +55,14 @@
 </div>
 
 <div class="hisn-panel">
-  <div class="hisn-panel-header">Accounts Overview (PKR)</div>
+  <div class="hisn-panel-header">
+    <span class="hisn-panel-title">
+      <svg class="hisn-icon" aria-hidden="true"><use href="#icon-accounts"/></svg>
+      <span>Accounts Overview (PKR)</span>
+    </span>
+  </div>
   <div class="table-responsive">
-    <table class="table table-bordered table-striped table-sm">
+    <table class="table table-bordered table-striped table-hover table-sm">
       <thead>
         <tr>
           <th>ID</th>
@@ -52,9 +78,14 @@
 </div>
 
 <div class="hisn-panel">
-  <div class="hisn-panel-header">Recent Audit Events (Read-Only)</div>
+  <div class="hisn-panel-header">
+    <span class="hisn-panel-title">
+      <svg class="hisn-icon" aria-hidden="true"><use href="#icon-audit"/></svg>
+      <span>Recent Audit Events (Read-Only)</span>
+    </span>
+  </div>
   <div class="table-responsive">
-    <table class="table table-bordered table-striped table-sm">
+    <table class="table table-bordered table-striped table-hover table-sm">
       <thead>
         <tr>
           <th class="text-end">Seq</th>

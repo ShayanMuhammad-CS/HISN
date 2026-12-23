@@ -15,6 +15,10 @@
     return document.getElementById(id);
   }
 
+  function iconHtml(iconId) {
+    return `<svg class="hisn-icon hisn-icon-sm" aria-hidden="true"><use href="#${iconId}"/></svg>`;
+  }
+
   function showAlert(id, message, level = "danger") {
     const node = el(id);
     if (!node) return;
@@ -171,7 +175,7 @@
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "btn btn-sm btn-primary";
-          btn.textContent = "Approve & Sign";
+          btn.innerHTML = `${iconHtml("icon-signature")}<span>Approve &amp; Sign</span>`;
           btn.addEventListener("click", () => approveTransaction(tx.id));
           tr.children[6].appendChild(btn);
         } else {
@@ -301,7 +305,7 @@
           const execBtn = document.createElement("button");
           execBtn.type = "button";
           execBtn.className = "btn btn-sm btn-primary me-1";
-          execBtn.textContent = "Execute";
+          execBtn.innerHTML = `${iconHtml("icon-verify")}<span>Execute</span>`;
           execBtn.addEventListener("click", () => handleExecute(tx.id));
           tr.children[6].appendChild(execBtn);
         }
@@ -309,7 +313,7 @@
           const rejBtn = document.createElement("button");
           rejBtn.type = "button";
           rejBtn.className = "btn btn-sm btn-outline-danger";
-          rejBtn.textContent = "Reject";
+          rejBtn.innerHTML = `${iconHtml("icon-revoke")}<span>Reject</span>`;
           rejBtn.addEventListener("click", () => handleReject(tx.id));
           tr.children[6].appendChild(rejBtn);
         } else {
@@ -389,7 +393,7 @@
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "btn btn-sm btn-outline-danger";
-          btn.textContent = "Revoke";
+          btn.innerHTML = `${iconHtml("icon-revoke")}<span>Revoke</span>`;
           btn.addEventListener("click", () => handleRevoke(k.id));
           tr.children[6].appendChild(btn);
         } else {

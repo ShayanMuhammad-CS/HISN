@@ -43,9 +43,14 @@ def test_static_assets_served_and_web_crypto_invariants_present() -> None:
             "/static/js/signing.js",
             "/static/js/api.js",
             "/static/js/app.js",
+            "/static/img/hisn-logo-light.svg",
+            "/static/img/hisn-logo-dark.svg",
+            "/static/img/favicon.svg",
         ):
             resp = client.get(asset)
             assert resp.status_code == 200
+            if asset.endswith(".svg"):
+                assert "image/svg+xml" in resp.headers["content-type"]
 
     signing_js = (
         Path(__file__).resolve().parent.parent / "app" / "static" / "js" / "signing.js"
