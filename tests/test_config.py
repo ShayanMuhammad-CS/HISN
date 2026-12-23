@@ -80,7 +80,8 @@ def test_reads_settings_from_environment_and_redacts_secrets(
     assert settings.get_service_ticket_key_bytes() == bytes(range(32, 64))
 
 
-def test_key_byte_helpers_raise_when_unconfigured() -> None:
+def test_key_byte_helpers_raise_when_unconfigured(monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_hisn_env(monkeypatch)
     settings = Settings(_env_file=None)
 
     with pytest.raises(ValueError, match="AS_TICKET_KEY is not configured"):
@@ -118,7 +119,8 @@ def test_reads_settings_from_env_file(
     assert "demo_pass" not in repr(settings)
 
 
-def test_production_fails_when_required_settings_missing() -> None:
+def test_production_fails_when_required_settings_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_hisn_env(monkeypatch)
     with pytest.raises(ValidationError) as exc_info:
         Settings(_env_file=None, environment="production")
 

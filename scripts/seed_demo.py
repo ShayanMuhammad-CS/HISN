@@ -5,7 +5,7 @@ and the singleton ``audit_chain_head`` row (if missing). Never resets existing
 passwords or account balances, and never stores plaintext passwords.
 
 Usage (from repository root, with DATABASE_URL configured in .env or env):
-    .\\.venv\\Scripts\\python.exe scripts\\seed_demo.py
+    .\\.venv\\Scripts\\python.exe -m scripts.seed_demo
 """
 
 import sys

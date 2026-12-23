@@ -49,10 +49,10 @@ $env:SERVICE_TICKET_KEY = "<paste-second-43-char-key>"
 .\.venv\Scripts\alembic.exe upgrade head
 
 # Seed the 5 demo users and 3 PKR accounts (safe to run repeatedly)
-.\.venv\Scripts\python.exe scripts\seed_demo.py
+.\.venv\Scripts\python.exe -m scripts.seed_demo
 ```
 
-Re-running `scripts\seed_demo.py` prints `existing` for already-created records and never resets passwords or account balances.
+Re-running `python -m scripts.seed_demo` prints `existing` for already-created records and never resets passwords or account balances.
 
 ---
 
@@ -123,4 +123,4 @@ Open **`http://127.0.0.1:8000/login`** in Chrome or Edge.
 - Simplified educational Kerberos-style tickets (not full RFC 4120).
 - Local hash chain has no external checkpoint anchor (a DB superuser could rewrite the full chain from genesis).
 - Non-extractable `IndexedDB` keys stay bound to the browser profile/origin where they were generated.
-- To run on **MySQL 8.4** instead of SQLite, point `DATABASE_URL` to `mysql+pymysql://<user>:<pass>@127.0.0.1:3306/hisn_dev` and run the same `alembic upgrade head` and `scripts\seed_demo.py` commands.
+- To run on **MySQL 8.4** instead of SQLite, point `DATABASE_URL` to `mysql+pymysql://<user>:<pass>@127.0.0.1:3306/hisn_dev` and run the same `alembic upgrade head` and `python -m scripts.seed_demo` commands.
