@@ -4,7 +4,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.database import (
     NAMING_CONVENTION,
     Base,
@@ -26,6 +26,10 @@ def test_create_db_engine_fails_when_database_url_missing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setattr(
+        "app.core.database.get_settings",
+        lambda: Settings(_env_file=None),
+    )
     get_settings.cache_clear()
 
     with pytest.raises(ValueError, match="DATABASE_URL is not configured"):
