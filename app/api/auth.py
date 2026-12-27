@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_audit_service, get_current_user, get_db, get_ticket_service
 from app.core.exceptions import AuthenticationError
-from app.core.passwords import verify_password
+from app.core.passwords import hash_password, verify_password
 from app.models.audit_log import AuditOutcome
 from app.models.user import User
 from app.schemas.auth import (
@@ -23,6 +23,9 @@ from app.services.ticket_service import TicketService
 
 router = APIRouter(tags=["auth"])
 
+# Dummy Argon2id hash used to equalize login timing for unknown/inactive users.
+_DUMMY_PASSWORD_HASH = hash_password("hisn-dummy-timing-equalizer")
+
 
 @router.post("/auth/login", response_model=LoginResponse)
 def login_as(
@@ -33,7 +36,11 @@ def login_as(
 ) -> LoginResponse:
     """AS endpoint: verify Argon2id credentials and issue an 8-hour TGT."""
     user = db.execute(select(User).where(User.username == body.username)).scalar_one_or_none()
-    if user is None or not user.is_active or not verify_password(body.password, user.password_hash):
+    candidate_hash = user.password_hash if user is not None else _DUMMY_PASSWORD_HASH
+    password_ok = (
+        verify_password(body.password, candidate_hash) if body.password.strip() else False
+    )
+    if user is None or not user.is_active or not password_ok:
         audit_service.append_event(
             db,
             event_type="AUTH_LOGIN",
