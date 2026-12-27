@@ -111,6 +111,9 @@
       headers,
       body: options.body ? JSON.stringify(options.body) : undefined,
     });
+    if (resp.status === 401) {
+      clearSession();
+    }
     return parseResponse(resp);
   }
 

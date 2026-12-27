@@ -40,6 +40,20 @@
     return span;
   }
 
+  function textCell(value, className = "", title = "") {
+    const td = document.createElement("td");
+    if (className) td.className = className;
+    if (title) td.title = String(title);
+    td.textContent = value === null || value === undefined || value === "" ? "-" : String(value);
+    return td;
+  }
+
+  function badgeCell(value) {
+    const td = document.createElement("td");
+    td.appendChild(statusBadge(value));
+    return td;
+  }
+
   function formatUtc(iso) {
     if (!iso) return "-";
     return String(iso).replace("T", " ").replace(/\.\d+/, "").replace("+00:00", "Z");
@@ -107,13 +121,13 @@
 
       for (const acct of accounts) {
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${acct.id}</td>
-          <td class="hisn-mono">${acct.account_number}</td>
-          <td>${acct.currency}</td>
-          <td class="hisn-num hisn-mono">${acct.balance}</td>
-          <td></td>`;
-        tr.lastElementChild.appendChild(statusBadge(acct.status));
+        tr.append(
+          textCell(acct.id),
+          textCell(acct.account_number, "hisn-mono"),
+          textCell(acct.currency),
+          textCell(acct.balance, "hisn-num hisn-mono"),
+          badgeCell(acct.status)
+        );
         tbody.appendChild(tr);
 
         const opt = document.createElement("option");
@@ -132,13 +146,13 @@
       for (const k of keys) {
         if (k.status === "ACTIVE") activeKeyId = k.id;
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${k.id}</td>
-          <td class="hisn-mono">${k.fingerprint_sha256.slice(0, 24)}...</td>
-          <td>${k.modulus_bits}</td>
-          <td></td>
-          <td class="hisn-mono">${formatUtc(k.created_at)}</td>`;
-        tr.children[3].appendChild(statusBadge(k.status));
+        tr.append(
+          textCell(k.id),
+          textCell(`${String(k.fingerprint_sha256).slice(0, 24)}...`, "hisn-mono"),
+          textCell(k.modulus_bits),
+          badgeCell(k.status),
+          textCell(formatUtc(k.created_at), "hisn-mono")
+        );
         tbody.appendChild(tr);
       }
 
@@ -160,28 +174,28 @@
 
       for (const tx of txs) {
         const tr = document.createElement("tr");
-        const shortId = `${tx.id.slice(0, 8)}...`;
-        tr.innerHTML = `
-          <td class="hisn-mono" title="${tx.id}">${shortId}</td>
-          <td>#${tx.sender_account_id}</td>
-          <td>#${tx.recipient_account_id}</td>
-          <td class="hisn-num hisn-mono">${tx.amount} ${tx.currency}</td>
-          <td></td>
-          <td class="hisn-mono">${formatUtc(tx.expires_at)}</td>
-          <td></td>`;
-        tr.children[4].appendChild(statusBadge(tx.state));
-
+        const shortId = `${String(tx.id).slice(0, 8)}...`;
+        const actionTd = document.createElement("td");
         if (tx.state === "DRAFT") {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "btn btn-sm btn-primary";
           btn.innerHTML = `${iconHtml("icon-signature")}<span>Approve &amp; Sign</span>`;
           btn.addEventListener("click", () => approveTransaction(tx.id));
-          tr.children[6].appendChild(btn);
+          actionTd.appendChild(btn);
         } else {
-          tr.children[6].textContent = tx.failure_reason || "-";
-          tr.children[6].className = "small text-muted";
+          actionTd.textContent = tx.failure_reason || "-";
+          actionTd.className = "small text-muted";
         }
+        tr.append(
+          textCell(shortId, "hisn-mono", tx.id),
+          textCell(`#${tx.sender_account_id}`),
+          textCell(`#${tx.recipient_account_id}`),
+          textCell(`${tx.amount} ${tx.currency}`, "hisn-num hisn-mono"),
+          badgeCell(tx.state),
+          textCell(formatUtc(tx.expires_at), "hisn-mono"),
+          actionTd
+        );
         tbody.appendChild(tr);
       }
     }
@@ -277,13 +291,13 @@
       acctBody.innerHTML = "";
       for (const a of accounts) {
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${a.id}</td>
-          <td class="hisn-mono">${a.account_number}</td>
-          <td>#${a.owner_id}</td>
-          <td class="hisn-num hisn-mono">${a.balance} ${a.currency}</td>
-          <td></td>`;
-        tr.lastElementChild.appendChild(statusBadge(a.status));
+        tr.append(
+          textCell(a.id),
+          textCell(a.account_number, "hisn-mono"),
+          textCell(`#${a.owner_id}`),
+          textCell(`${a.balance} ${a.currency}`, "hisn-num hisn-mono"),
+          badgeCell(a.status)
+        );
         acctBody.appendChild(tr);
       }
 
@@ -291,23 +305,14 @@
       txBody.innerHTML = "";
       for (const tx of txs) {
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td class="hisn-mono" title="${tx.id}">${tx.id.slice(0, 8)}...</td>
-          <td>#${tx.customer_id}</td>
-          <td>#${tx.sender_account_id} &rarr; #${tx.recipient_account_id}</td>
-          <td class="hisn-num hisn-mono">${tx.amount} ${tx.currency}</td>
-          <td></td>
-          <td class="hisn-mono">${formatUtc(tx.expires_at)}</td>
-          <td></td>`;
-        tr.children[4].appendChild(statusBadge(tx.state));
-
+        const actionTd = document.createElement("td");
         if (tx.state === "APPROVED") {
           const execBtn = document.createElement("button");
           execBtn.type = "button";
           execBtn.className = "btn btn-sm btn-primary me-1";
           execBtn.innerHTML = `${iconHtml("icon-verify")}<span>Execute</span>`;
           execBtn.addEventListener("click", () => handleExecute(tx.id));
-          tr.children[6].appendChild(execBtn);
+          actionTd.appendChild(execBtn);
         }
         if (tx.state === "DRAFT" || tx.state === "APPROVED") {
           const rejBtn = document.createElement("button");
@@ -315,11 +320,20 @@
           rejBtn.className = "btn btn-sm btn-outline-danger";
           rejBtn.innerHTML = `${iconHtml("icon-revoke")}<span>Reject</span>`;
           rejBtn.addEventListener("click", () => handleReject(tx.id));
-          tr.children[6].appendChild(rejBtn);
+          actionTd.appendChild(rejBtn);
         } else {
-          tr.children[6].textContent = tx.failure_reason || "-";
-          tr.children[6].className = "small text-muted";
+          actionTd.textContent = tx.failure_reason || "-";
+          actionTd.className = "small text-muted";
         }
+        tr.append(
+          textCell(`${String(tx.id).slice(0, 8)}...`, "hisn-mono", tx.id),
+          textCell(`#${tx.customer_id}`),
+          textCell(`#${tx.sender_account_id} \u2192 #${tx.recipient_account_id}`),
+          textCell(`${tx.amount} ${tx.currency}`, "hisn-num hisn-mono"),
+          badgeCell(tx.state),
+          textCell(formatUtc(tx.expires_at), "hisn-mono"),
+          actionTd
+        );
         txBody.appendChild(tr);
       }
 
@@ -380,25 +394,26 @@
       tbody.innerHTML = "";
       for (const k of keys) {
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${k.id}</td>
-          <td>#${k.user_id}</td>
-          <td class="hisn-mono">${k.fingerprint_sha256.slice(0, 24)}...</td>
-          <td>${k.modulus_bits}</td>
-          <td></td>
-          <td class="small text-muted">${k.revocation_reason || "-"}</td>
-          <td></td>`;
-        tr.children[4].appendChild(statusBadge(k.status));
+        const actionTd = document.createElement("td");
         if (k.status === "ACTIVE") {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "btn btn-sm btn-outline-danger";
           btn.innerHTML = `${iconHtml("icon-revoke")}<span>Revoke</span>`;
           btn.addEventListener("click", () => handleRevoke(k.id));
-          tr.children[6].appendChild(btn);
+          actionTd.appendChild(btn);
         } else {
-          tr.children[6].textContent = "-";
+          actionTd.textContent = "-";
         }
+        tr.append(
+          textCell(k.id),
+          textCell(`#${k.user_id}`),
+          textCell(`${String(k.fingerprint_sha256).slice(0, 24)}...`, "hisn-mono"),
+          textCell(k.modulus_bits),
+          badgeCell(k.status),
+          textCell(k.revocation_reason || "-", "small text-muted"),
+          actionTd
+        );
         tbody.appendChild(tr);
       }
 
@@ -457,15 +472,17 @@
     tbody.innerHTML = "";
     for (const row of logs) {
       const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td class="hisn-num">${row.sequence_no}</td>
-        <td class="hisn-mono">${row.event_type}</td>
-        <td>${row.actor_id ? `#${row.actor_id} (${row.actor_role || "-"})` : "-"}</td>
-        <td>${row.target_type ? `${row.target_type}: ${row.target_id || "-"}` : "-"}</td>
-        <td></td>
-        <td class="hisn-mono">${row.entry_hash.slice(0, 14)}...</td>
-        <td class="hisn-mono">${formatUtc(row.occurred_at)}</td>`;
-      tr.children[4].appendChild(statusBadge(row.outcome));
+      const actorText = row.actor_id ? `#${row.actor_id} (${row.actor_role || "-"})` : "-";
+      const targetText = row.target_type ? `${row.target_type}: ${row.target_id || "-"}` : "-";
+      tr.append(
+        textCell(row.sequence_no, "hisn-num"),
+        textCell(row.event_type, "hisn-mono"),
+        textCell(actorText),
+        textCell(targetText),
+        badgeCell(row.outcome),
+        textCell(`${String(row.entry_hash).slice(0, 14)}...`, "hisn-mono"),
+        textCell(formatUtc(row.occurred_at), "hisn-mono")
+      );
       tbody.appendChild(tr);
     }
   }
