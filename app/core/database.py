@@ -8,7 +8,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 
 from pydantic import SecretStr
-from sqlalchemy import Engine, MetaData, create_engine
+from sqlalchemy import Engine, MetaData, create_engine, event
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -59,11 +59,31 @@ def create_db_engine(
     except ArgumentError:
         raise ValueError("Invalid DATABASE_URL format.") from None
 
-    return create_engine(
+    is_sqlite = parsed_url.get_backend_name() == "sqlite"
+    connect_args: dict[str, object] = {}
+    if is_sqlite:
+        # Allow concurrent SQLite writers to wait for the write lock cleanly.
+        connect_args["timeout"] = 30.0
+
+    engine = create_engine(
         parsed_url,
         echo=echo,
         pool_pre_ping=True,
+        connect_args=connect_args,
     )
+
+    if is_sqlite:
+        # Use BEGIN IMMEDIATE so concurrent SQLite transactions serialize
+        # cleanly instead of hitting DEFERRED->RESERVED upgrade deadlocks.
+        @event.listens_for(engine, "connect")
+        def _set_sqlite_isolation(dbapi_conn, _record) -> None:
+            dbapi_conn.isolation_level = None
+
+        @event.listens_for(engine, "begin")
+        def _emit_sqlite_begin_immediate(conn) -> None:
+            conn.exec_driver_sql("BEGIN IMMEDIATE")
+
+    return engine
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:

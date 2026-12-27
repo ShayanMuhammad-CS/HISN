@@ -554,13 +554,85 @@ class TransactionService:
                 now=now,
             )
 
-        sender.balance -= tx.amount
-        recipient.balance += tx.amount
-        tx.state = TransactionState.EXECUTED
-        tx.executed_at = now
-        tx.executed_by_id = officer.id
-        tx.updated_at = now
-        db.flush()
+        # Atomically claim APPROVED -> EXECUTED via conditional UPDATE.
+        # Guards against duplicate execution on both MySQL and SQLite (where
+        # SELECT ... FOR UPDATE is a no-op).
+        claim_result = db.execute(
+            update(Transaction)
+            .where(
+                Transaction.id == tx.id,
+                Transaction.state == TransactionState.APPROVED,
+            )
+            .values(
+                state=TransactionState.EXECUTED,
+                executed_at=now,
+                executed_by_id=officer.id,
+                updated_at=now,
+            )
+        )
+        if claim_result.rowcount != 1:
+            db.refresh(tx)
+            reason = f"Transaction is not executable in state {tx.state.value}."
+            self._audit_event(
+                db,
+                event_type="TX_EXECUTE_DENIED",
+                outcome=AuditOutcome.DENIED,
+                actor=officer,
+                tx=tx,
+                extra={"reason": reason},
+            )
+            return ExecutionResult(transaction=tx, executed=False, reason=reason)
+
+        # Atomic conditional sender debit prevents negative balances under concurrency.
+        debit_result = db.execute(
+            update(Account)
+            .where(
+                Account.id == sender.id,
+                Account.status == AccountStatus.ACTIVE,
+                Account.currency == "PKR",
+                Account.balance >= tx.amount,
+            )
+            .values(balance=Account.balance - tx.amount)
+        )
+        if debit_result.rowcount != 1:
+            # Reset execution metadata and persist terminal REJECTED state.
+            db.execute(
+                update(Transaction)
+                .where(Transaction.id == tx.id)
+                .values(
+                    state=TransactionState.APPROVED,
+                    executed_at=None,
+                    executed_by_id=None,
+                    updated_at=now,
+                )
+            )
+            db.refresh(tx)
+            return self._fail_execution(
+                db,
+                tx=tx,
+                officer=officer,
+                new_state=TransactionState.REJECTED,
+                event_type="TX_REJECT",
+                reason="Insufficient balance.",
+                now=now,
+            )
+
+        credit_result = db.execute(
+            update(Account)
+            .where(
+                Account.id == recipient.id,
+                Account.status == AccountStatus.ACTIVE,
+                Account.currency == "PKR",
+            )
+            .values(balance=Account.balance + tx.amount)
+        )
+        if credit_result.rowcount != 1:
+            # Abort so the outer session rollback reverts both claim and debit atomically.
+            raise SecurityError("Recipient account is unavailable for credit.")
+
+        db.refresh(tx)
+        db.refresh(sender)
+        db.refresh(recipient)
 
         self._audit_event(
             db,
