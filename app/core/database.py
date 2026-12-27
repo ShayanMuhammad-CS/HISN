@@ -74,10 +74,14 @@ def create_db_engine(
 
     if is_sqlite:
         # Use BEGIN IMMEDIATE so concurrent SQLite transactions serialize
-        # cleanly instead of hitting DEFERRED->RESERVED upgrade deadlocks.
+        # cleanly instead of hitting DEFERRED->RESERVED upgrade deadlocks,
+        # and enforce foreign-key constraints on every SQLite connection.
         @event.listens_for(engine, "connect")
-        def _set_sqlite_isolation(dbapi_conn, _record) -> None:
+        def _configure_sqlite_connection(dbapi_conn, _record) -> None:
             dbapi_conn.isolation_level = None
+            cursor = dbapi_conn.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
 
         @event.listens_for(engine, "begin")
         def _emit_sqlite_begin_immediate(conn) -> None:

@@ -88,3 +88,53 @@ def test_sqlite_upgrade_downgrade_roundtrip_and_audit_head_seed(tmp_path: Path) 
         assert remaining == {"alembic_version"}
     finally:
         engine.dispose()
+
+
+def test_migrated_sqlite_matches_models_and_enforces_foreign_keys(tmp_path: Path) -> None:
+    import pytest
+    from sqlalchemy.exc import IntegrityError
+
+    from app.core.database import Base, create_db_engine, create_session_factory
+    from scripts.seed_demo import seed_demo_data
+
+    db_path = tmp_path / "full_flow.sqlite"
+    db_url = f"sqlite+pysqlite:///{db_path.as_posix()}"
+    cfg = _alembic_config(db_url)
+
+    command.upgrade(cfg, "head")
+
+    engine = create_db_engine(db_url)
+    try:
+        insp = inspect(engine)
+        model_tables = set(Base.metadata.tables.keys())
+        db_tables = set(insp.get_table_names()) - {"alembic_version"}
+        assert db_tables == model_tables
+
+        for table_name, table in Base.metadata.tables.items():
+            db_cols = {c["name"] for c in insp.get_columns(table_name)}
+            model_cols = {c.name for c in table.columns}
+            assert db_cols == model_cols, f"Column mismatch on {table_name}"
+
+        # PRAGMA foreign_keys must be enabled automatically by create_db_engine().
+        with engine.connect() as conn:
+            assert conn.execute(text("PRAGMA foreign_keys")).scalar_one() == 1
+
+        with pytest.raises(IntegrityError), engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO accounts (account_number, owner_id, currency, balance, status) "
+                    "VALUES ('PK00ORPHAN000001', 999999, 'PKR', 0.00, 'ACTIVE')"
+                )
+            )
+
+        # Documented fresh migration + seed flow works end-to-end and is idempotent.
+        factory = create_session_factory(engine)
+        s1 = seed_demo_data(factory)
+        assert len(s1.users_created) == 5
+        assert len(s1.accounts_created) == 3
+
+        s2 = seed_demo_data(factory)
+        assert s2.users_created == []
+        assert s2.accounts_created == []
+    finally:
+        engine.dispose()
