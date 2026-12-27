@@ -5,7 +5,7 @@
 
 HISN is a simulated banking security gateway built with **Python**, **FastAPI**, **SQLAlchemy**, **Alembic**, **MySQL / SQLite**, and **Bootstrap 5** for a university semester project. It prevents unauthorized transaction manipulation between customer approval and final execution.
 
-> **Status:** Milestones 1–7 and UI branding are implemented and merged into `main`. See [`DEMO.md`](DEMO.md) for the offline classroom walkthrough and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the system design.
+> **Status:** Milestones 1–7, UI branding, CI, and security/reliability hardening passes are implemented on `main` (synchronized with `develop`). The initial GitHub release tag is [`v1.0.0`](https://github.com/ShayanMuhammad-CS/HISN/releases/tag/v1.0.0); commits after `v1.0.0` contain subsequent hardening fixes and tests. See [`DEMO.md`](DEMO.md) for the offline classroom walkthrough and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the system design.
 
 ## Problem & Purpose
 
@@ -68,7 +68,7 @@ HISN demonstrates how a security gateway mitigates this risk by cryptographicall
    $env:SERVICE_TICKET_KEY = "<paste-second-43-char-key>"
    ```
 
-   For MySQL 8.4, set `DATABASE_URL` to `mysql+pymysql://<user>:<pass>@127.0.0.1:3306/hisn_dev`.
+   For MySQL 8.4 (optional; **live MySQL execution has not been verified** — only offline Alembic SQL generation is tested), set `DATABASE_URL` to `mysql+pymysql://<user>:<pass>@127.0.0.1:3306/hisn_dev`.
 
 3. **Run migrations and seed synthetic demo data:**
 
@@ -87,11 +87,14 @@ HISN demonstrates how a security gateway mitigates this risk by cryptographicall
 
    Open `http://127.0.0.1:8000/login` (interactive OpenAPI docs are available at `http://127.0.0.1:8000/docs`).
 
-5. **Run the test suite:**
+5. **Run lint checks and the test suite:**
 
    ```powershell
+   .\.venv\Scripts\ruff.exe check .
    .\.venv\Scripts\pytest.exe
    ```
+
+   GitHub Actions CI (`.github/workflows/ci.yml`) runs both commands automatically on pushes and pull requests to `main` and `develop`.
 
 ## Documentation
 
@@ -103,7 +106,10 @@ HISN demonstrates how a security gateway mitigates this risk by cryptographicall
 
 - University semester project using **synthetic PKR data only**.
 - **No real banking integration** or connection to live payment rails/financial APIs.
+- **SQLite demo vs. MySQL:** SQLite (with `PRAGMA foreign_keys=ON`, `BEGIN IMMEDIATE`, and atomic conditional `UPDATE`s) is tested end-to-end. Optional MySQL 8.4 compatibility is checked via offline Alembic SQL generation only; live MySQL execution has not been verified.
 - Simplified Kerberos-style ticket flow intended for educational demonstration rather than full RFC 4120 production deployment.
+- No login rate limiting or account lockout on `/auth/login`.
+- No automated headless browser E2E tests for Web Crypto/IndexedDB (frontend behavior is covered by static contract tests).
 - Local audit hash chain has no external checkpoint anchor (a database superuser could rewrite the full chain from genesis).
 - Non-extractable `IndexedDB` private keys stay bound to the browser profile and origin where they were generated.
 - No claims of regulatory certification or production high-availability readiness.
@@ -134,11 +140,15 @@ HISN/
 │   └── script.py.mako
 ├── scripts/
 │   └── seed_demo.py                # Idempotent synthetic demo seeder
-├── tests/                          # Automated pytest suites (19 test modules)
+├── .github/
+│   └── workflows/
+│       └── ci.yml                  # GitHub Actions CI (Ruff + pytest)
+├── tests/                          # Automated pytest suites (26 test modules, 279 tests)
 ├── .env.example                    # Placeholder environment configuration template
 ├── .gitignore                      # Python, venv, secrets, SQLite, caches, and OS files
 ├── alembic.ini                     # Alembic configuration
 ├── DEMO.md                         # Offline classroom demo guide
+├── LICENSE                         # MIT License
 ├── pyproject.toml                  # Project metadata, dependencies, pytest & ruff config
 ├── README.md                       # Project overview and quick start guide
 └── uv.lock                         # Locked dependency graph

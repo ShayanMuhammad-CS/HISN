@@ -1,9 +1,9 @@
 # HISN — System Architecture & Security Design
 
-> **Status:** Draft v0.1 (Architecture Planning — University Semester Project)  
-> **Branch:** `develop`  
+> **Status:** Implemented (University Semester Project — Milestones 1–7 and hardening passes; see [`README.md`](../README.md) for release status)  
+> **Branch:** `main` / `develop` (synchronized)  
 > **Authoritative Sources:** [`README.md`](../README.md), [`docs/PROJECT_REQUIREMENTS.md`](PROJECT_REQUIREMENTS.md)  
-> **Target Stack:** Python 3.12+, FastAPI, SQLAlchemy 2.x, Alembic, Pydantic v2, MySQL 8, `cryptography`, `argon2-cffi` (Argon2id), Bootstrap 5, Vanilla JavaScript, Pytest
+> **Stack:** Python 3.12+, FastAPI, SQLAlchemy 2.x, Alembic, Pydantic v2, SQLite (demo, `PRAGMA foreign_keys=ON`, `BEGIN IMMEDIATE`) and optional MySQL 8.4 (offline SQL generation tested; live execution unverified), `cryptography`, `argon2-cffi` (Argon2id), Bootstrap 5, Vanilla JavaScript, Pytest, Ruff
 
 ---
 
@@ -16,7 +16,7 @@ flowchart LR
     Browser["Bootstrap 5 + Vanilla JS\n(Web Crypto API: RSA-PSS)"]
     API["FastAPI Backend\n(app/api + app/schemas)"]
     Services["Domain & Security Services\n(app/services + app/core)"]
-    DB[("MySQL 8\n(SQLAlchemy 2.x + Alembic)")]
+    DB[("SQLite (demo) / MySQL 8.4 (optional)\n(SQLAlchemy 2.x + Alembic)")]
 
     Browser -- "HTTPS (JSON + Service Ticket)\nPublic Key & Signature Only" --> API
     API --> Services

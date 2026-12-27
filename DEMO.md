@@ -123,4 +123,4 @@ Open **`http://127.0.0.1:8000/login`** in Chrome or Edge.
 - Simplified educational Kerberos-style tickets (not full RFC 4120).
 - Local hash chain has no external checkpoint anchor (a DB superuser could rewrite the full chain from genesis).
 - Non-extractable `IndexedDB` keys stay bound to the browser profile/origin where they were generated.
-- To run on **MySQL 8.4** instead of SQLite, point `DATABASE_URL` to `mysql+pymysql://<user>:<pass>@127.0.0.1:3306/hisn_dev` and run the same `alembic upgrade head` and `python -m scripts.seed_demo` commands.
+- To run on **MySQL 8.4** instead of SQLite (optional; **live MySQL execution has not been verified** — only offline Alembic SQL generation is tested), point `DATABASE_URL` to `mysql+pymysql://<user>:<pass>@127.0.0.1:3306/hisn_dev` and run the same `alembic upgrade head` and `python -m scripts.seed_demo` commands.

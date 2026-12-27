@@ -1,8 +1,8 @@
 # HISN — Project Requirements Specification
 
-> **Status:** Draft v0.1 (Requirements Planning — University Semester Project)  
-> **Branch:** `develop`  
-> **Technology Stack:** Python, FastAPI, MySQL, Bootstrap
+> **Status:** Implemented (University Semester Project — Milestones 1–7 and hardening passes)  
+> **Branch:** `main` / `develop` (synchronized)  
+> **Technology Stack:** Python 3.12+, FastAPI, SQLite (demo) / optional MySQL 8.4 (live execution unverified), Bootstrap 5
 
 ## 1. Problem Statement
 
