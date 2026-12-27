@@ -10,9 +10,32 @@
   const STORE_NAME = "rsa-keys";
   const DB_VERSION = 1;
 
+  function ensureWebCryptoSupport() {
+    if (!global.crypto || !global.crypto.subtle) {
+      throw new Error(
+        "Web Crypto API is unavailable. Use HTTPS or localhost in a modern browser."
+      );
+    }
+  }
+
+  function ensureIndexedDbSupport() {
+    if (!global.indexedDB) {
+      throw new Error(
+        "IndexedDB is unavailable in this browser environment or privacy mode."
+      );
+    }
+  }
+
+  function validateUserId(userId) {
+    if (!Number.isInteger(userId) || userId <= 0) {
+      throw new Error("A valid positive userId is required for local key storage.");
+    }
+  }
+
   function openKeyStore() {
+    ensureIndexedDbSupport();
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      const request = global.indexedDB.open(DB_NAME, DB_VERSION);
       request.onupgradeneeded = () => {
         const db = request.result;
         if (!db.objectStoreNames.contains(STORE_NAME)) {
@@ -21,6 +44,8 @@
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error || new Error("IndexedDB open failed."));
+      request.onblocked = () =>
+        reject(new Error("IndexedDB key store is blocked by another tab."));
     });
   }
 
@@ -51,8 +76,18 @@
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, "readwrite");
       tx.objectStore(STORE_NAME).put(record);
-      tx.oncomplete = () => resolve(record);
-      tx.onerror = () => reject(tx.error || new Error("Failed to save key in IndexedDB."));
+      tx.oncomplete = () => {
+        db.close();
+        resolve(record);
+      };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error || new Error("Failed to save key in IndexedDB."));
+      };
+      tx.onabort = () => {
+        db.close();
+        reject(tx.error || new Error("IndexedDB transaction aborted while saving key."));
+      };
     });
   }
 
@@ -63,11 +98,19 @@
       const req = tx.objectStore(STORE_NAME).get(id);
       req.onsuccess = () => resolve(req.result || null);
       req.onerror = () => reject(req.error || new Error("Failed to read key from IndexedDB."));
+      tx.oncomplete = () => db.close();
+      tx.onerror = () => db.close();
+      tx.onabort = () => {
+        db.close();
+        reject(tx.error || new Error("IndexedDB transaction aborted while reading key."));
+      };
     });
   }
 
   async function generateAndStoreCustomerKey(userId) {
-    const keyPair = await crypto.subtle.generateKey(
+    ensureWebCryptoSupport();
+    validateUserId(userId);
+    const keyPair = await global.crypto.subtle.generateKey(
       {
         name: "RSA-PSS",
         modulusLength: 2048,
@@ -78,7 +121,7 @@
       ["sign", "verify"]
     );
 
-    const spkiBuffer = await crypto.subtle.exportKey("spki", keyPair.publicKey);
+    const spkiBuffer = await global.crypto.subtle.exportKey("spki", keyPair.publicKey);
     const publicKeyPem = spkiBufferToPem(spkiBuffer);
     const storageId = `customer:${userId}:active`;
 
@@ -95,16 +138,22 @@
   }
 
   async function getLocalKeyInfo(userId) {
+    validateUserId(userId);
     return getKeyRecord(`customer:${userId}:active`);
   }
 
   async function signCanonicalPayload(userId, canonicalJsonString) {
+    ensureWebCryptoSupport();
+    validateUserId(userId);
+    if (typeof canonicalJsonString !== "string" || !canonicalJsonString) {
+      throw new Error("Canonical payload must be a non-empty string.");
+    }
     const record = await getLocalKeyInfo(userId);
     if (!record || !record.privateKey) {
       throw new Error("No local signing key found in IndexedDB for this user.");
     }
     const payloadBytes = global.HISNCanonical.toUtf8Bytes(canonicalJsonString);
-    const signatureBuffer = await crypto.subtle.sign(
+    const signatureBuffer = await global.crypto.subtle.sign(
       {
         name: "RSA-PSS",
         saltLength: 32,
