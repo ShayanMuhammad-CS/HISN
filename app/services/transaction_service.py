@@ -18,7 +18,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -95,11 +95,14 @@ def _validate_amount(amount: object) -> Decimal:
         raise ValidationError("amount must be a Decimal (never float).")
     if not amount.is_finite() or amount <= 0:
         raise ValidationError("amount must be a positive finite Decimal.")
-    quantized = amount.quantize(Decimal("0.01"))
+    if amount > Decimal("9999999999999999.99"):
+        raise ValidationError("amount exceeds DECIMAL(18,2) maximum.")
+    try:
+        quantized = amount.quantize(Decimal("0.01"))
+    except InvalidOperation as exc:
+        raise ValidationError("amount must have at most 2 decimal places.") from exc
     if quantized != amount:
         raise ValidationError("amount must have at most 2 decimal places.")
-    if quantized > Decimal("9999999999999999.99"):
-        raise ValidationError("amount exceeds DECIMAL(18,2) maximum.")
     return quantized
 
 
