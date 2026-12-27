@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.clock import utc_now
 from app.core.config import Settings, get_settings
 from app.core.database import create_db_engine, create_session_factory, get_db_session
 from app.core.exceptions import AuthenticationError, AuthorizationError
@@ -52,31 +53,49 @@ def get_db(request: Request) -> Generator[Session, None, None]:
     yield from get_db_session(factory)
 
 
+def get_app_clock(request: Request) -> Callable[[], datetime]:
+    """Return configured clock callable from app.state (or default utc_now)."""
+    clock = getattr(request.app.state, "clock", None)
+    return clock if clock is not None else utc_now
+
+
 def get_audit_service(request: Request) -> AuditService:
     svc = getattr(request.app.state, "audit_service", None)
-    return svc if svc is not None else AuditService()
+    if svc is None:
+        svc = AuditService(clock=get_app_clock(request))
+        request.app.state.audit_service = svc
+    return svc
 
 
 def get_ticket_service(request: Request) -> TicketService:
     svc = getattr(request.app.state, "ticket_service", None)
-    return svc if svc is not None else TicketService(get_app_settings(request))
+    if svc is None:
+        svc = TicketService(get_app_settings(request), clock=get_app_clock(request))
+        request.app.state.ticket_service = svc
+    return svc
 
 
 def get_key_service(request: Request) -> KeyService:
     svc = getattr(request.app.state, "key_service", None)
-    return svc if svc is not None else KeyService(audit_service=get_audit_service(request))
+    if svc is None:
+        svc = KeyService(
+            audit_service=get_audit_service(request),
+            clock=get_app_clock(request),
+        )
+        request.app.state.key_service = svc
+    return svc
 
 
 def get_transaction_service(request: Request) -> TransactionService:
     svc = getattr(request.app.state, "transaction_service", None)
-    return (
-        svc
-        if svc is not None
-        else TransactionService(
+    if svc is None:
+        svc = TransactionService(
             get_app_settings(request),
             audit_service=get_audit_service(request),
+            clock=get_app_clock(request),
         )
-    )
+        request.app.state.transaction_service = svc
+    return svc
 
 
 def get_current_user(

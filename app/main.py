@@ -73,6 +73,7 @@ def create_app(
     )
 
     application.state.settings = resolved_settings
+    application.state.clock = clock
     application.state.engine = None
     application.state.owns_engine = False
     application.state.session_factory = session_factory
