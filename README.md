@@ -1,5 +1,8 @@
 # HISN — Simulated Banking Security Gateway
 
+[![CI](https://github.com/ShayanMuhammad-CS/HISN/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ShayanMuhammad-CS/HISN/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/ShayanMuhammad-CS/HISN/blob/main/LICENSE)
+
 HISN is a simulated banking security gateway built with **Python**, **FastAPI**, **SQLAlchemy**, **Alembic**, **MySQL / SQLite**, and **Bootstrap 5** for a university semester project. It prevents unauthorized transaction manipulation between customer approval and final execution.
 
 > **Status:** Milestones 1–7 and UI branding are implemented and merged into `main`. See [`DEMO.md`](DEMO.md) for the offline classroom walkthrough and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the system design.
