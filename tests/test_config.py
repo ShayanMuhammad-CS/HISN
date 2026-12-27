@@ -251,4 +251,71 @@ def test_get_settings_is_cached(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert first is second
     assert second.app_name == "HISN Cached"
+
     get_settings.cache_clear()
+    reloaded = get_settings()
+    assert reloaded is not first
+    assert reloaded.app_name == "HISN Changed"
+    get_settings.cache_clear()
+
+
+@pytest.mark.parametrize(
+    ("field_name", "value"),
+    [
+        ("app_name", "   "),
+        ("as_ticket_key_id", ""),
+        ("service_ticket_key_id", "\t\n"),
+    ],
+)
+def test_blank_identifier_settings_rejected(field_name: str, value: str) -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, **{field_name: value})
+
+
+def test_malformed_database_url_rejected_without_leaking_secret() -> None:
+    secret = "ultra-secret-db-password-123"
+    bad_url = f"not-a-valid-url://{secret}"
+
+    for env in ("development", "testing", "production"):
+        with pytest.raises(ValidationError) as exc_info:
+            Settings(
+                _env_file=None,
+                environment=env,
+                debug=False,
+                database_url=bad_url,
+                as_ticket_key=VALID_AS_KEY,
+                service_ticket_key=VALID_SERVICE_KEY,
+            )
+        msg = str(exc_info.value)
+        assert "DATABASE_URL has an invalid format." in msg
+        assert secret not in msg
+
+
+def test_blank_database_url_rejected_in_non_production() -> None:
+    with pytest.raises(ValidationError, match="DATABASE_URL must not be empty"):
+        Settings(_env_file=None, environment="development", database_url="   ")
+
+
+def test_production_rejects_placeholder_database_password() -> None:
+    with pytest.raises(ValidationError) as exc_info:
+        Settings(
+            _env_file=None,
+            environment="production",
+            debug=False,
+            database_url="mysql+pymysql://hisn_user:CHANGE_ME@127.0.0.1:3306/hisn_prod",
+            as_ticket_key=VALID_AS_KEY,
+            service_ticket_key=VALID_SERVICE_KEY,
+        )
+    msg = str(exc_info.value)
+    assert "placeholder credentials" in msg
+    assert "CHANGE_ME" not in msg
+
+
+def test_sqlite_database_url_remains_valid_in_dev_and_testing() -> None:
+    for env in ("development", "testing"):
+        settings = Settings(
+            _env_file=None,
+            environment=env,
+            database_url="sqlite+pysqlite:///./hisn_demo.sqlite",
+        )
+        assert settings.database_url is not None

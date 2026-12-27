@@ -8,6 +8,8 @@ from typing import Literal
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 
 AES_256_KEY_BYTES = 32
 _UNPADDED_B64URL_RE = re.compile(r"^[A-Za-z0-9_-]+$")
@@ -107,6 +109,36 @@ class Settings(BaseSettings):
             ]
             if missing:
                 errors.append(f"Missing required production settings: {', '.join(missing)}.")
+
+        # Validate non-empty identifier/name fields in every environment.
+        for field_label, text_value in (
+            ("APP_NAME", self.app_name),
+            ("AS_TICKET_KEY_ID", self.as_ticket_key_id),
+            ("SERVICE_TICKET_KEY_ID", self.service_ticket_key_id),
+        ):
+            if not text_value.strip():
+                errors.append(f"{field_label} must not be empty.")
+
+        # Validate DATABASE_URL whenever supplied without exposing credentials.
+        if self.database_url is not None:
+            raw_db_url = self.database_url.get_secret_value().strip()
+            if not raw_db_url:
+                if self.environment != "production":
+                    errors.append("DATABASE_URL must not be empty.")
+            else:
+                try:
+                    parsed_db_url = make_url(raw_db_url)
+                except ArgumentError:
+                    errors.append("DATABASE_URL has an invalid format.")
+                else:
+                    if (
+                        self.environment == "production"
+                        and parsed_db_url.password
+                        and parsed_db_url.password.strip().upper() == "CHANGE_ME"
+                    ):
+                        errors.append(
+                            "DATABASE_URL must not use placeholder credentials in production."
+                        )
 
         # Validate any supplied ticket key in every environment.
         for name, secret in (
