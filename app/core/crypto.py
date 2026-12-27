@@ -10,6 +10,8 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 
+from app.core.exceptions import ValidationError
+
 MIN_RSA_MODULUS_BITS = 2048
 RSA_PSS_SALT_LENGTH = 32
 
@@ -19,9 +21,9 @@ _SPKI_FOOTER = b"-----END PUBLIC KEY-----"
 
 def _ensure_valid_rsa_public_key(key: object) -> RSAPublicKey:
     if not isinstance(key, RSAPublicKey):
-        raise ValueError("Public key must be an RSA public key.")  # noqa: TRY004
+        raise ValidationError("Public key must be an RSA public key.")
     if key.key_size < MIN_RSA_MODULUS_BITS:
-        raise ValueError(f"RSA public key must be at least {MIN_RSA_MODULUS_BITS} bits.")
+        raise ValidationError(f"RSA public key must be at least {MIN_RSA_MODULUS_BITS} bits.")
     return key
 
 
@@ -40,18 +42,18 @@ def load_rsa_public_key_pem(pem_data: str | bytes) -> RSAPublicKey:
 
     stripped = pem_bytes.strip()
     if not stripped:
-        raise ValueError("PEM public key must not be empty.")
+        raise ValidationError("PEM public key must not be empty.")
     if b"PRIVATE KEY" in stripped:
-        raise ValueError("Private keys are not accepted; provide a public key only.")
+        raise ValidationError("Private keys are not accepted; provide a public key only.")
     if not (stripped.startswith(_SPKI_HEADER) and stripped.endswith(_SPKI_FOOTER)):
-        raise ValueError("Public key must use PEM SubjectPublicKeyInfo format.")
+        raise ValidationError("Public key must use PEM SubjectPublicKeyInfo format.")
     if stripped.count(_SPKI_HEADER) != 1 or stripped.count(_SPKI_FOOTER) != 1:
-        raise ValueError("PEM input must contain exactly one SubjectPublicKeyInfo block.")
+        raise ValidationError("PEM input must contain exactly one SubjectPublicKeyInfo block.")
 
     try:
         loaded = serialization.load_pem_public_key(stripped)
     except (ValueError, TypeError, UnsupportedAlgorithm) as exc:
-        raise ValueError("Invalid PEM SubjectPublicKeyInfo public key.") from exc
+        raise ValidationError("Invalid PEM SubjectPublicKeyInfo public key.") from exc
 
     return _ensure_valid_rsa_public_key(loaded)
 

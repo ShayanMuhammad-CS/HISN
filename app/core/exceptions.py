@@ -11,3 +11,7 @@ class AuthenticationError(SecurityError):
 
 class AuthorizationError(SecurityError):
     """Raised when an authenticated principal lacks permission for an action."""
+
+
+class ValidationError(ValueError):
+    """Raised for expected client-input validation failures (mapped to HTTP 422)."""

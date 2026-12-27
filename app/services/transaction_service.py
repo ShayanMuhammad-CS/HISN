@@ -27,7 +27,7 @@ from app.core.canonical import CanonicalTransactionPayload, serialize_canonical_
 from app.core.clock import ensure_utc, utc_now
 from app.core.config import Settings
 from app.core.crypto import verify_rsa_pss_signature
-from app.core.exceptions import AuthorizationError, SecurityError
+from app.core.exceptions import AuthorizationError, SecurityError, ValidationError
 from app.models.account import Account, AccountStatus
 from app.models.approval_challenge import ApprovalChallenge
 from app.models.audit_log import AuditOutcome
@@ -92,14 +92,14 @@ def _require_role(actor: User, role: UserRole) -> None:
 
 def _validate_amount(amount: object) -> Decimal:
     if isinstance(amount, (bool, float)) or not isinstance(amount, Decimal):
-        raise ValueError("amount must be a Decimal (never float).")  # noqa: TRY004
+        raise ValidationError("amount must be a Decimal (never float).")
     if not amount.is_finite() or amount <= 0:
-        raise ValueError("amount must be a positive finite Decimal.")
+        raise ValidationError("amount must be a positive finite Decimal.")
     quantized = amount.quantize(Decimal("0.01"))
     if quantized != amount:
-        raise ValueError("amount must have at most 2 decimal places.")
+        raise ValidationError("amount must have at most 2 decimal places.")
     if quantized > Decimal("9999999999999999.99"):
-        raise ValueError("amount exceeds DECIMAL(18,2) maximum.")
+        raise ValidationError("amount exceeds DECIMAL(18,2) maximum.")
     return quantized
 
 
@@ -178,7 +178,7 @@ class TransactionService:
         valid_amount = _validate_amount(amount)
 
         if sender_account_id == recipient_account_id:
-            raise ValueError("sender_account_id and recipient_account_id must differ.")
+            raise ValidationError("sender_account_id and recipient_account_id must differ.")
 
         sender = db.get(Account, sender_account_id)
         recipient = db.get(Account, recipient_account_id)
@@ -587,7 +587,7 @@ class TransactionService:
         """Manually reject a non-terminal DRAFT or APPROVED transaction."""
         _require_role(officer, UserRole.BANK_OFFICER)
         if not isinstance(reason, str) or not reason.strip():
-            raise ValueError("reason must be a non-empty string.")
+            raise ValidationError("reason must be a non-empty string.")
 
         tx = db.execute(
             select(Transaction).where(Transaction.id == transaction_id).with_for_update()

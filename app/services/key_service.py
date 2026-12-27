@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import ensure_utc, utc_now
 from app.core.crypto import load_rsa_public_key_pem, public_key_fingerprint_sha256
-from app.core.exceptions import AuthorizationError, SecurityError
+from app.core.exceptions import AuthorizationError, SecurityError, ValidationError
 from app.models.audit_log import AuditOutcome
 from app.models.public_key import PublicKey, PublicKeyStatus
 from app.models.transaction import Transaction, TransactionState
@@ -38,7 +38,7 @@ def _validate_reason(reason: object) -> str:
         raise TypeError("reason must be a string.")
     stripped = reason.strip()
     if not stripped or len(stripped) > _MAX_REASON_LEN:
-        raise ValueError(f"reason must be non-empty and at most {_MAX_REASON_LEN} characters.")
+        raise ValidationError(f"reason must be non-empty and at most {_MAX_REASON_LEN} characters.")
     return stripped
 
 

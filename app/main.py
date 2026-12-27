@@ -1,5 +1,6 @@
 """FastAPI application factory for HISN — Simulated Banking Security Gateway."""
 
+import logging
 import threading
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -21,11 +22,18 @@ from app.api import (
 from app.api.pages import router as pages_router
 from app.core.clock import utc_now
 from app.core.config import Settings, get_settings
-from app.core.exceptions import AuthenticationError, AuthorizationError, SecurityError
+from app.core.exceptions import (
+    AuthenticationError,
+    AuthorizationError,
+    SecurityError,
+    ValidationError,
+)
 from app.services.audit_service import AuditService
 from app.services.key_service import KeyService
 from app.services.ticket_service import TicketService
 from app.services.transaction_service import TransactionService
+
+logger = logging.getLogger(__name__)
 
 
 def create_app(
@@ -95,11 +103,19 @@ def create_app(
             content={"detail": str(exc)},
         )
 
-    @application.exception_handler(ValueError)
-    async def _value_error_handler(_req: Request, exc: ValueError) -> JSONResponse:
+    @application.exception_handler(ValidationError)
+    async def _validation_error_handler(_req: Request, exc: ValidationError) -> JSONResponse:
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={"detail": str(exc)},
+        )
+
+    @application.exception_handler(Exception)
+    async def _unexpected_error_handler(_req: Request, exc: Exception) -> JSONResponse:
+        logger.error("Unhandled internal exception: %s", type(exc).__name__)
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={"detail": "Internal server error."},
         )
 
     @application.get("/health", tags=["system"])
