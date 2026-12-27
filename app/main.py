@@ -1,6 +1,8 @@
 """FastAPI application factory for HISN — Simulated Banking Security Gateway."""
 
-from collections.abc import Callable
+import threading
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -43,14 +45,30 @@ def create_app(
         clock=clock,
     )
 
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            engine = getattr(app.state, "engine", None)
+            if engine is not None and getattr(app.state, "owns_engine", False):
+                engine.dispose()
+                app.state.engine = None
+                app.state.session_factory = None
+                app.state.owns_engine = False
+
     application = FastAPI(
         title="HISN — Simulated Banking Security Gateway",
         version="0.1.0",
         debug=resolved_settings.debug,
+        lifespan=lifespan,
     )
 
     application.state.settings = resolved_settings
+    application.state.engine = None
+    application.state.owns_engine = False
     application.state.session_factory = session_factory
+    application.state.session_factory_lock = threading.Lock()
     application.state.audit_service = audit_service
     application.state.ticket_service = ticket_service
     application.state.key_service = key_service

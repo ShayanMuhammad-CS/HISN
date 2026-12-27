@@ -1,5 +1,6 @@
 """FastAPI dependencies for DB sessions, service ticket auth, and RBAC."""
 
+import threading
 from collections.abc import Callable, Generator
 from datetime import datetime
 from typing import Annotated
@@ -17,6 +18,7 @@ from app.services.ticket_service import TicketService
 from app.services.transaction_service import TransactionService
 
 GATEWAY_SERVICE_NAME = "hisn-tx-gateway"
+_DEFAULT_SESSION_FACTORY_LOCK = threading.Lock()
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -26,14 +28,22 @@ def get_app_settings(request: Request) -> Settings:
 
 
 def _get_session_factory(request: Request) -> sessionmaker[Session]:
-    factory = getattr(request.app.state, "session_factory", None)
-    if factory is None:
-        settings = get_app_settings(request)
-        engine = create_db_engine(settings.database_url)
-        factory = create_session_factory(engine)
-        request.app.state.engine = engine
-        request.app.state.session_factory = factory
-    return factory
+    state = request.app.state
+    factory = getattr(state, "session_factory", None)
+    if factory is not None:
+        return factory
+
+    lock = getattr(state, "session_factory_lock", _DEFAULT_SESSION_FACTORY_LOCK)
+    with lock:
+        factory = getattr(state, "session_factory", None)
+        if factory is None:
+            settings = get_app_settings(request)
+            engine = create_db_engine(settings.database_url)
+            factory = create_session_factory(engine)
+            state.engine = engine
+            state.owns_engine = True
+            state.session_factory = factory
+        return factory
 
 
 def get_db(request: Request) -> Generator[Session, None, None]:
