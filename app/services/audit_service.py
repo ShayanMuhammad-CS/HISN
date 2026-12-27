@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.clock import ensure_utc, format_utc_iso, utc_now
@@ -130,7 +130,8 @@ class AuditService:
         if head is None:
             raise RuntimeError("audit_chain_head singleton row (id=1) is missing.")
 
-        sequence_no = head.last_sequence_no + 1
+        prev_sequence_no = head.last_sequence_no
+        sequence_no = prev_sequence_no + 1
         prev_hash = head.last_entry_hash
         event_id = str(uuid.uuid4())
         occurred_at = self._now()
@@ -165,10 +166,26 @@ class AuditService:
         )
         db.add(entry)
 
-        head.last_sequence_no = sequence_no
-        head.last_entry_hash = entry_hash
-        head.updated_at = occurred_at
+        # Conditional update guards against chain forks even if a backend
+        # ignores SELECT ... FOR UPDATE.
+        head_update = db.execute(
+            update(AuditChainHead)
+            .where(
+                AuditChainHead.id == 1,
+                AuditChainHead.last_sequence_no == prev_sequence_no,
+                AuditChainHead.last_entry_hash == prev_hash,
+            )
+            .values(
+                last_sequence_no=sequence_no,
+                last_entry_hash=entry_hash,
+                updated_at=occurred_at,
+            )
+        )
+        if head_update.rowcount != 1:
+            raise RuntimeError("Concurrent audit chain head modification detected.")
+
         db.flush()
+        db.refresh(head)
         return entry
 
     def verify_chain(self, db: Session) -> AuditVerificationResult:

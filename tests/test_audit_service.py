@@ -227,3 +227,127 @@ def test_append_rejects_non_finite_event_data(sqlite_engine: Engine) -> None:
             outcome=AuditOutcome.FAILED,
             event_data={"bad": float("nan")},
         )
+
+
+def test_verify_chain_detects_reordered_rows(sqlite_engine: Engine) -> None:
+    svc = AuditService()
+    factory = create_session_factory(sqlite_engine)
+
+    with session_scope(factory) as db:
+        svc.append_event(db, event_type="FIRST", outcome=AuditOutcome.SUCCESS)
+        svc.append_event(db, event_type="SECOND", outcome=AuditOutcome.SUCCESS)
+
+    # Swap sequence numbers of rows 1 and 2 via a temporary placeholder.
+    with sqlite_engine.begin() as conn:
+        conn.execute(text("UPDATE audit_logs SET sequence_no = 999 WHERE sequence_no = 1"))
+        conn.execute(text("UPDATE audit_logs SET sequence_no = 1 WHERE sequence_no = 2"))
+        conn.execute(text("UPDATE audit_logs SET sequence_no = 2 WHERE sequence_no = 999"))
+
+    with session_scope(factory) as db:
+        result = svc.verify_chain(db)
+
+    assert result.is_valid is False
+    assert result.first_compromised_sequence_no == 1
+
+
+def test_verify_chain_detects_corrupted_entry_hash(sqlite_engine: Engine) -> None:
+    svc = AuditService()
+    factory = create_session_factory(sqlite_engine)
+
+    with session_scope(factory) as db:
+        svc.append_event(db, event_type="E1", outcome=AuditOutcome.SUCCESS)
+        svc.append_event(db, event_type="E2", outcome=AuditOutcome.SUCCESS)
+
+    with sqlite_engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE audit_logs SET entry_hash = :fake WHERE sequence_no = 2"
+            ),
+            {"fake": "f" * 64},
+        )
+
+    with session_scope(factory) as db:
+        result = svc.verify_chain(db)
+
+    assert result.is_valid is False
+    assert result.first_compromised_sequence_no == 2
+    assert "mismatch" in (result.reason or "").lower()
+
+
+def test_verify_chain_detects_broken_prev_hash(sqlite_engine: Engine) -> None:
+    svc = AuditService()
+    factory = create_session_factory(sqlite_engine)
+
+    with session_scope(factory) as db:
+        svc.append_event(db, event_type="E1", outcome=AuditOutcome.SUCCESS)
+        svc.append_event(db, event_type="E2", outcome=AuditOutcome.SUCCESS)
+
+    with sqlite_engine.begin() as conn:
+        conn.execute(
+            text("UPDATE audit_logs SET prev_hash = :fake WHERE sequence_no = 2"),
+            {"fake": "a" * 64},
+        )
+
+    with session_scope(factory) as db:
+        result = svc.verify_chain(db)
+
+    assert result.is_valid is False
+    assert result.first_compromised_sequence_no == 2
+    assert "prev_hash" in (result.reason or "").lower()
+
+
+def test_verify_chain_detects_tampered_empty_head(sqlite_engine: Engine) -> None:
+    svc = AuditService()
+    factory = create_session_factory(sqlite_engine)
+
+    with sqlite_engine.begin() as conn:
+        conn.execute(
+            text("UPDATE audit_chain_head SET last_entry_hash = :fake WHERE id = 1"),
+            {"fake": "b" * 64},
+        )
+
+    with session_scope(factory) as db:
+        result = svc.verify_chain(db)
+
+    assert result.is_valid is False
+    assert "head" in (result.reason or "").lower()
+
+
+def test_concurrent_audit_appends_produce_valid_chain(tmp_path) -> None:
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    engine = create_db_engine(f"sqlite+pysqlite:///{(tmp_path / 'audit_conc.sqlite').as_posix()}")
+    Base.metadata.create_all(engine)
+    factory = create_session_factory(engine)
+    with session_scope(factory) as db:
+        db.add(AuditChainHead(id=1, last_sequence_no=0, last_entry_hash=GENESIS_HASH))
+
+    svc = AuditService()
+    num_threads = 6
+    barrier = threading.Barrier(num_threads)
+
+    def _append(idx: int) -> int:
+        barrier.wait(timeout=5)
+        with session_scope(factory) as db:
+            entry = svc.append_event(
+                db,
+                event_type=f"CONCURRENT_{idx}",
+                outcome=AuditOutcome.SUCCESS,
+                event_data={"worker": idx},
+            )
+            return entry.sequence_no
+
+    try:
+        with ThreadPoolExecutor(max_workers=num_threads) as pool:
+            seq_nos = list(pool.map(_append, range(num_threads)))
+
+        assert sorted(seq_nos) == list(range(1, num_threads + 1))
+
+        with session_scope(factory) as db:
+            result = svc.verify_chain(db)
+        assert result.is_valid is True
+        assert result.checked_count == num_threads
+        assert result.head_sequence_no == num_threads
+    finally:
+        engine.dispose()
